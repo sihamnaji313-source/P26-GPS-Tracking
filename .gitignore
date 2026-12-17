@@ -1,0 +1,22 @@
+venv/
+venv313/
+__pycache__/
+*.pyc
+.env
+backups/
+cache/
+data/*.graphml
+*.log
+
+# Backup and old versions
+*_backup.py
+*_old.py
+main_before_*.py
+dataset/*_backup.csv
+
+# Generated road network
+data/*.graphml
+
+# Python environments
+.venv/
+static/js/*_backup.js

@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+cassandra-driver
+pydantic
+jinja2
+requests
+streamlit
+networkx
+osmnx

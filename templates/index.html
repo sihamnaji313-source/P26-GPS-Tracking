@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>P26 - GPS Tracking</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .brand-icon {
+            background: #2563eb;
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        .sidebar h2 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .nav-label {
+            color: #94a3b8;
+            font-size: 11px;
+            margin: 25px 10px 12px;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 26px;
+            margin-bottom: 8px;
+        }
+
+        .live-status {
+            background: #dcfce7;
+            color: #15803d;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .blue { background: #dbeafe; color: #2563eb; }
+        .green { background: #dcfce7; color: #16a34a; }
+        .orange { background: #ffedd5; color: #ea580c; }
+        .purple { background: #ede9fe; color: #7c3aed; }
+
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .status-moving {
+            color: #15803d;
+            background: #dcfce7;
+            padding: 5px 9px;
+            border-radius: 20px;
+        }
+
+        .status-stopped {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 5px 9px;
+            border-radius: 20px;
+        }
+
+        #map {
+            height: 460px;
+            width: 100%;
+        }
+
+        @media(max-width: 600px) {
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+    <div class="brand">
+        <div class="brand-icon">
+            <i class="fa-solid fa-location-dot"></i>
+        </div>
+        <h2>P26 GPS TRACKING</h2>
+    </div>
+
+    <div class="nav-label">MENU PRINCIPAL</div>
+
+    <nav>
+        <a href="#dashboard">
+            <i class="fa-solid fa-chart-pie"></i> Dashboard
+        </a>
+
+        <a href="#tracking">
+            <i class="fa-solid fa-map-location-dot"></i> Carte GPS
+        </a>
+
+        <a href="#history">
+            <i class="fa-solid fa-clock-rotate-left"></i> Historique
+        </a>
+
+        <a href="#stops">
+            <i class="fa-solid fa-pause-circle"></i> Arrêts prolongés
+        </a>
+    </nav>
+
+</aside>
+
+<main id="dashboard">
+
+    <header class="topbar">
+        <div>
+            <h1>Fleet Management Dashboard</h1>
+            <p>Suivi GPS et analyse des trajets</p>
+        </div>
+
+        <span class="live-status">
+            <i class="fa-solid fa-circle"></i> SYSTEM ONLINE
+        </span>
+    </header>
+
+    <!-- STATISTICS -->
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fa-solid fa-truck"></i>
+            </div>
+            <h3>Total Véhicules</h3>
+            <p id="total-vehicles">0</p>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i class="fa-solid fa-location-dot"></i>
+            </div>
+            <h3>Positions GPS</h3>
+            <p id="total-positions">0</p>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i class="fa-solid fa-car"></i>
+            </div>
+            <h3>Véhicules actifs</h3>
+            <p id="active-vehicles">0</p>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <i class="fa-solid fa-pause"></i>
+            </div>
+            <h3>Arrêts prolongés</h3>
+            <p id="total-stops">0</p>
+        </div>
+
+    </section>
+
+    <!-- GPS MAP -->
+
+    <section class="panel" id="tracking">
+
+        <div class="panel-heading">
+            <h2><i class="fa-solid fa-map"></i> Carte GPS</h2>
+        </div>
+
+        <div class="filters">
+
+            <select id="vehicle-select">
+                <option value="">Sélectionner un véhicule</option>
+            </select>
+
+            <input type="date" id="period">
+
+            <button id="load-route">
+                Afficher le trajet
+            </button>
+
+            <button id="reset-map">
+                Réinitialiser
+            </button>
+
+        </div>
+
+        <div id="map"></div>
+
+    </section>
+
+    <!-- HISTORY -->
+
+    <section class="panel" id="history">
+
+        <div class="panel-heading">
+            <h2><i class="fa-solid fa-clock-rotate-left"></i> Historique GPS</h2>
+        </div>
+
+        <div class="filters">
+
+            <select id="history-vehicle">
+                <option value="">Sélectionner un véhicule</option>
+            </select>
+
+            <input type="date" id="history-period">
+
+            <button id="load-history">
+                Rechercher
+            </button>
+
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date / Heure</th>
+                        <th>Latitude</th>
+                        <th>Longitude</th>
+                        <th>Vitesse</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+
+                <tbody id="history-table">
+                    <tr>
+                        <td colspan="5">Sélectionnez un véhicule.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <!-- STOPS -->
+
+    <section class="panel" id="stops">
+
+        <div class="panel-heading">
+            <h2><i class="fa-solid fa-triangle-exclamation"></i> Arrêts prolongés</h2>
+        </div>
+
+        <div class="filters">
+
+            <input type="date" id="stops-period">
+
+            <input type="number"
+                   id="threshold"
+                   min="1"
+                   value="15"
+                   placeholder="Durée minimale">
+
+            <button id="load-stops">
+                Détecter les arrêts
+            </button>
+
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Véhicule</th>
+                        <th>Début</th>
+                        <th>Fin</th>
+                        <th>Durée</th>
+                        <th>Localisation</th>
+                    </tr>
+                </thead>
+
+                <tbody id="stops-table">
+                    <tr>
+                        <td colspan="5">Aucune recherche effectuée.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+</main>
+
+<!-- LEAFLET: doit être chargé avant app.js -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="/static/js/app.js"></script>
+
+</body>
+</html>
